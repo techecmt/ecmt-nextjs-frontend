@@ -204,7 +204,7 @@ export default function AboutUs() {
 
           <div className="relative w-full max-w-6xl mx-auto rounded-2xl overflow-hidden shadow-lg ring-1 ring-black/5 bg-white">
             <Image
-              src="/about-contact-other/orgchart_2026.png"
+              src="/about-contact-other/orgchart_2025_2.png"
               alt="Edusphere College Organisation Chart 2026"
               width={1600}
               height={1000}
