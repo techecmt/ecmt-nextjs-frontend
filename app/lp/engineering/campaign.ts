@@ -96,7 +96,7 @@ export type Course = {
   id: "dce" | "dme" | "adme" | "adpc";
   code: string;
   level: "Diploma" | "Advanced Diploma";
-  /** Must match the course name in app/data/batchschedule.ts. */
+  /** Must match the course name in app/data/batchschedule.ts, or its Saturday/Sunday variants. */
   title: string;
   shortTitle: string;
   overview: string;
@@ -390,13 +390,29 @@ export function formatIntake(iso: string) {
   }).format(new Date(`${iso}T00:00:00Z`));
 }
 
+function scheduleRowsFor(course: Course) {
+  const exact = batchScheduleData.filter((item) => item.courseName === course.title);
+  if (exact.length > 0) return exact;
+  // Saturday / Sunday variants are stored as "<title> — Sat" and "<title> — Sun".
+  return batchScheduleData.filter((item) => item.courseName.startsWith(`${course.title} —`));
+}
+
+function startDatesFromRow(row: (typeof batchScheduleData)[number]) {
+  return Object.values(row).flatMap((value) => {
+    if (!Array.isArray(value)) return [];
+    return value.flatMap((batch) => {
+      if (!batch?.startDate) return [];
+      const iso = toIso(batch.startDate);
+      return iso ? [iso] : [];
+    });
+  });
+}
+
 /** Next start date on or after `today` for a course, or null when none is scheduled. */
 export function nextIntakeIso(course: Course, today: string) {
-  const row = batchScheduleData.find((item) => item.courseName === course.title);
-  if (!row) return null;
-  const dates = Object.values(row)
-    .flatMap((value) => (typeof value === "object" && value.startDate ? [toIso(value.startDate)] : []))
-    .filter((iso): iso is string => iso !== null && iso >= today)
+  const dates = scheduleRowsFor(course)
+    .flatMap(startDatesFromRow)
+    .filter((iso) => iso >= today)
     .sort();
   return dates[0] ?? null;
 }

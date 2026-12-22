@@ -1,18 +1,52 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { batchScheduleData, type Batch, type BatchSchedule } from "../data/batchschedule";
+import {
+  BATCH_MONTHS,
+  batchScheduleData,
+  type Batch,
+} from "../data/batchschedule";
 
-const MONTHS: { key: keyof Omit<BatchSchedule, "courseName">; label: string; short: string }[] = [
-  { key: "may2026", label: "MAY 2026", short: "May" },
-  { key: "jun2026", label: "JUN 2026", short: "Jun" },
-  { key: "jul2026", label: "JUL 2026", short: "Jul" },
-  { key: "sep2026", label: "SEP 2026", short: "Sep" },
-  { key: "oct2026", label: "OCT 2026", short: "Oct" },
-  { key: "nov2026", label: "NOV 2026", short: "Nov" },
-];
+const availableBatches = (batches: Batch[]) =>
+  batches.filter((batch) => Boolean(batch.startDate && batch.endDate));
 
-const isAvailable = (b: Batch) => Boolean(b.startDate && b.endDate);
+function BatchDates({
+  batches,
+  compact = false,
+}: {
+  batches: Batch[];
+  compact?: boolean;
+}) {
+  return (
+    <div className="space-y-2">
+      {batches.map((batch, index) => (
+        <dl
+          key={`${batch.startDate}-${batch.endDate}`}
+          className={`space-y-1 text-[11px] ${
+            index > 0 ? "border-t border-emerald-200/80 pt-2" : ""
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <dt className="text-gray-500">{compact ? "Start" : "Start Date"}</dt>
+            <dd className="font-semibold text-gray-900 whitespace-nowrap">
+              {batch.startDate}
+            </dd>
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <dt className="text-gray-500">{compact ? "End" : "End Date"}</dt>
+            <dd
+              className={`font-semibold whitespace-nowrap ${
+                compact ? "text-gray-900" : "text-gray-700"
+              }`}
+            >
+              {batch.endDate}
+            </dd>
+          </div>
+        </dl>
+      ))}
+    </div>
+  );
+}
 
 export default function BatchSchedule() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -39,7 +73,7 @@ export default function BatchSchedule() {
               </span>
             </div>
             <h2 className="text-2xl md:text-3xl font-bold text-gray-900 mb-2">
-              Upcoming Course Batches 2026
+              Upcoming Course Batches 2027
             </h2>
             <p className="text-gray-600 text-sm md:text-base">
               View available start &amp; end dates and reserve your seat today.
@@ -90,7 +124,7 @@ export default function BatchSchedule() {
                   <th className="sticky left-0 z-10 bg-[#1AB69D] px-3 py-3 text-left font-semibold border-r border-white/20 min-w-[200px]">
                     Course
                   </th>
-                  {MONTHS.map((m) => (
+                  {BATCH_MONTHS.map((m) => (
                     <th
                       key={m.key}
                       className="px-2 py-3 text-center font-semibold border-l border-white/20 whitespace-nowrap"
@@ -113,9 +147,9 @@ export default function BatchSchedule() {
                         {course.courseName}
                       </div>
                     </td>
-                    {MONTHS.map((m) => {
-                      const b = course[m.key];
-                      const ok = isAvailable(b);
+                    {BATCH_MONTHS.map((m) => {
+                      const batches = availableBatches(course[m.key]);
+                      const ok = batches.length > 0;
                       return (
                         <td
                           key={m.key}
@@ -124,20 +158,9 @@ export default function BatchSchedule() {
                           }`}
                         >
                           {ok ? (
-                            <dl className="space-y-1 text-[11px] text-left max-w-[140px] mx-auto">
-                              <div className="flex items-center justify-between gap-2">
-                                <dt className="text-gray-500">Start Date</dt>
-                                <dd className="font-semibold text-gray-900 whitespace-nowrap">
-                                  {b.startDate}
-                                </dd>
-                              </div>
-                              <div className="flex items-center justify-between gap-2">
-                                <dt className="text-gray-500">End Date</dt>
-                                <dd className="font-semibold text-gray-700 whitespace-nowrap">
-                                  {b.endDate}
-                                </dd>
-                              </div>
-                            </dl>
+                            <div className="max-w-[140px] mx-auto text-left">
+                              <BatchDates batches={batches} />
+                            </div>
                           ) : (
                             <span className="text-gray-400 italic text-xs">—</span>
                           )}
@@ -154,9 +177,11 @@ export default function BatchSchedule() {
           <div className="md:hidden space-y-2.5">
             {filteredData.map((course, idx) => {
               const open = openIndex === idx;
-              const availableCount = MONTHS.filter((m) =>
-                isAvailable(course[m.key])
-              ).length;
+              const availableCount = BATCH_MONTHS.reduce(
+                (count, month) =>
+                  count + availableBatches(course[month.key]).length,
+                0
+              );
               return (
                 <div
                   key={course.courseName}
@@ -201,9 +226,9 @@ export default function BatchSchedule() {
                   {open && (
                     <div className="px-4 pb-4 pt-1 border-t border-gray-100">
                       <div className="grid grid-cols-2 gap-2">
-                        {MONTHS.map((m) => {
-                          const b = course[m.key];
-                          const ok = isAvailable(b);
+                        {BATCH_MONTHS.map((m) => {
+                          const batches = availableBatches(course[m.key]);
+                          const ok = batches.length > 0;
                           return (
                             <div
                               key={m.key}
@@ -217,20 +242,7 @@ export default function BatchSchedule() {
                                 {m.label}
                               </div>
                               {ok ? (
-                                <dl className="space-y-1 text-[11px]">
-                                  <div className="flex justify-between gap-2">
-                                    <dt className="text-gray-500">Start</dt>
-                                    <dd className="font-semibold text-gray-900">
-                                      {b.startDate}
-                                    </dd>
-                                  </div>
-                                  <div className="flex justify-between gap-2">
-                                    <dt className="text-gray-500">End</dt>
-                                    <dd className="font-semibold text-gray-900">
-                                      {b.endDate}
-                                    </dd>
-                                  </div>
-                                </dl>
+                                <BatchDates batches={batches} compact />
                               ) : (
                                 <p className="text-xs text-gray-400 italic">
                                   Not available
